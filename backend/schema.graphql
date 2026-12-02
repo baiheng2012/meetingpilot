@@ -1,0 +1,180 @@
+type Query {
+  node(
+    """The ID of the object"""
+    id: ID!
+  ): Node
+  meeting(
+    """The ID of the object"""
+    id: ID!
+  ): MeetingNode
+  meetings(offset: Int, before: String, after: String, first: Int, last: Int, title_Icontains: String, status: MeetingsMeetingStatusChoices): MeetingNodeConnection
+}
+
+"""An object with an ID"""
+interface Node {
+  """The ID of the object"""
+  id: ID!
+}
+
+type MeetingNode implements Node {
+  """The ID of the object"""
+  id: ID!
+  title: String!
+  scheduledAt: DateTime
+  transcript: String!
+  summary: String!
+  status: MeetingsMeetingStatusChoices!
+  errorMessage: String!
+  createdAt: DateTime!
+  updatedAt: DateTime!
+  actionItems(offset: Int, before: String, after: String, first: Int, last: Int, isDone: Boolean): ActionItemNodeConnection!
+  decisions(offset: Int, before: String, after: String, first: Int, last: Int): DecisionNodeConnection!
+}
+
+"""
+The `DateTime` scalar type represents a DateTime
+value as specified by
+[iso8601](https://en.wikipedia.org/wiki/ISO_8601).
+"""
+scalar DateTime
+
+"""An enumeration."""
+enum MeetingsMeetingStatusChoices {
+  """Created"""
+  CREATED
+
+  """Processing"""
+  PROCESSING
+
+  """Ready"""
+  READY
+
+  """Failed"""
+  FAILED
+}
+
+type ActionItemNodeConnection {
+  """Pagination data for this connection."""
+  pageInfo: PageInfo!
+
+  """Contains the nodes in this connection."""
+  edges: [ActionItemNodeEdge]!
+}
+
+"""
+The Relay compliant `PageInfo` type, containing data necessary to paginate this connection.
+"""
+type PageInfo {
+  """When paginating forwards, are there more items?"""
+  hasNextPage: Boolean!
+
+  """When paginating backwards, are there more items?"""
+  hasPreviousPage: Boolean!
+
+  """When paginating backwards, the cursor to continue."""
+  startCursor: String
+
+  """When paginating forwards, the cursor to continue."""
+  endCursor: String
+}
+
+"""A Relay edge containing a `ActionItemNode` and its cursor."""
+type ActionItemNodeEdge {
+  """The item at the end of the edge"""
+  node: ActionItemNode
+
+  """A cursor for use in pagination"""
+  cursor: String!
+}
+
+type ActionItemNode implements Node {
+  """The ID of the object"""
+  id: ID!
+  meeting: MeetingNode!
+  description: String!
+  assignee: String!
+  dueDate: Date
+  isDone: Boolean!
+  createdAt: DateTime!
+}
+
+"""
+The `Date` scalar type represents a Date
+value as specified by
+[iso8601](https://en.wikipedia.org/wiki/ISO_8601).
+"""
+scalar Date
+
+type DecisionNodeConnection {
+  """Pagination data for this connection."""
+  pageInfo: PageInfo!
+
+  """Contains the nodes in this connection."""
+  edges: [DecisionNodeEdge]!
+}
+
+"""A Relay edge containing a `DecisionNode` and its cursor."""
+type DecisionNodeEdge {
+  """The item at the end of the edge"""
+  node: DecisionNode
+
+  """A cursor for use in pagination"""
+  cursor: String!
+}
+
+"""Decision 的 GraphQL 类型。interfaces=(relay.Node,) 使其拥有全局 ID。"""
+type DecisionNode implements Node {
+  """The ID of the object"""
+  id: ID!
+  meeting: MeetingNode!
+  text: String!
+  createdAt: DateTime!
+}
+
+type MeetingNodeConnection {
+  """Pagination data for this connection."""
+  pageInfo: PageInfo!
+
+  """Contains the nodes in this connection."""
+  edges: [MeetingNodeEdge]!
+}
+
+"""A Relay edge containing a `MeetingNode` and its cursor."""
+type MeetingNodeEdge {
+  """The item at the end of the edge"""
+  node: MeetingNode
+
+  """A cursor for use in pagination"""
+  cursor: String!
+}
+
+type Mutation {
+  """创建会议。ClientIDMutation 自动提供 input 包装和 clientMutationId。"""
+  createMeeting(input: CreateMeetingInput!): CreateMeetingPayload
+
+  """切换待办的完成状态（勾选/取消勾选）。"""
+  toggleActionItem(input: ToggleActionItemInput!): ToggleActionItemPayload
+}
+
+"""创建会议。ClientIDMutation 自动提供 input 包装和 clientMutationId。"""
+type CreateMeetingPayload {
+  meeting: MeetingNode
+  clientMutationId: String
+}
+
+input CreateMeetingInput {
+  title: String!
+  transcript: String
+  clientMutationId: String
+}
+
+"""切换待办的完成状态（勾选/取消勾选）。"""
+type ToggleActionItemPayload {
+  actionItem: ActionItemNode
+  clientMutationId: String
+}
+
+input ToggleActionItemInput {
+  id: ID!
+  clientMutationId: String
+}

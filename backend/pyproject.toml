@@ -1,0 +1,28 @@
+# 后端项目的依赖声明（取代 requirements.txt）。
+# 具体解析出的精确版本记录在同目录的 uv.lock 中，二者都要提交到 git。
+[project]
+name = "meetingpilot-backend"
+version = "0.1.0"
+description = "MeetingPilot backend: Django + GraphQL + AI pipeline"
+requires-python = ">=3.12"
+dependencies = [
+    "django~=5.1.0",
+    "graphene-django~=3.2",       # GraphQL
+    "django-filter~=24.3",        # 列表过滤
+    "django-cors-headers~=4.4",   # 跨域
+    "psycopg[binary]~=3.2",       # Postgres 驱动
+    "pgvector~=0.3",              # 向量字段（阶段4）
+    "celery[redis]~=5.4",         # 异步任务（阶段3）
+    "anthropic",                  # Claude API（阶段3）
+]
+
+# 开发依赖组：uv sync 默认会安装；生产镜像可用 --no-dev 跳过
+[dependency-groups]
+dev = [
+    "pytest",
+    "pytest-django",
+]
+
+[tool.uv]
+# 这是一个应用而不是可发布的库，告诉 uv 不要把项目本身打包安装
+package = false

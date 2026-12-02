@@ -1,0 +1,5 @@
+# 构建镜像时不要把这些发送给 Docker（本地 .venv 平台相关，体积大，且容器用不到）
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/

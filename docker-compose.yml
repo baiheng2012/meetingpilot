@@ -1,0 +1,44 @@
+# 定义本地开发所需的全部服务。
+# 用法：docker compose up -d
+services:
+  # ---------- 数据库：Postgres 16 + pgvector 扩展（阶段4做向量检索用） ----------
+  db:
+    image: pgvector/pgvector:pg16
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    volumes:
+      - pgdata:/var/lib/postgresql/data   # 持久化，容器删除后数据仍在
+    ports:
+      - "5432:5432"                       # 暴露到宿主机，方便用 DBeaver 等工具连接
+    healthcheck:                          # 让依赖它的服务等到数据库真正可用再启动
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  # ---------- Redis：Celery 的消息队列（阶段3使用） ----------
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+
+  # ---------- Django 后端 ----------
+  backend:
+    build: ./backend
+    command: python manage.py runserver 0.0.0.0:8000
+    volumes:
+      - ./backend:/app                    # 代码挂载：本地改代码，容器内热重载
+    env_file:
+      - .env
+    ports:
+      - "8000:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_started
+
+volumes:
+  pgdata:

@@ -1,0 +1,16 @@
+# 环境变量与密钥：绝对不能提交
+.env
+
+# Python
+__pycache__/
+*.pyc
+.pytest_cache/
+.venv/
+
+# Node
+node_modules/
+dist/
+
+# 编辑器 / 系统
+.vscode/
+.DS_Store
