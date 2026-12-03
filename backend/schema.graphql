@@ -149,14 +149,20 @@ type MeetingNodeEdge {
 }
 
 type Mutation {
-  """创建会议。ClientIDMutation 自动提供 input 包装和 clientMutationId。"""
+  """创建会议；若带有转写文本，则自动进入 AI 处理队列。"""
   createMeeting(input: CreateMeetingInput!): CreateMeetingPayload
+
+  """对已有会议重新跑一遍 AI（失败后重试、或想换个模型时使用）。"""
+  reprocessMeeting(input: ReprocessMeetingInput!): ReprocessMeetingPayload
 
   """切换待办的完成状态（勾选/取消勾选）。"""
   toggleActionItem(input: ToggleActionItemInput!): ToggleActionItemPayload
+
+  """跨会议提问。返回回答和引用来源。"""
+  askQuestion(input: AskQuestionInput!): AskQuestionPayload
 }
 
-"""创建会议。ClientIDMutation 自动提供 input 包装和 clientMutationId。"""
+"""创建会议；若带有转写文本，则自动进入 AI 处理队列。"""
 type CreateMeetingPayload {
   meeting: MeetingNode
   clientMutationId: String
@@ -168,6 +174,17 @@ input CreateMeetingInput {
   clientMutationId: String
 }
 
+"""对已有会议重新跑一遍 AI（失败后重试、或想换个模型时使用）。"""
+type ReprocessMeetingPayload {
+  meeting: MeetingNode
+  clientMutationId: String
+}
+
+input ReprocessMeetingInput {
+  id: ID!
+  clientMutationId: String
+}
+
 """切换待办的完成状态（勾选/取消勾选）。"""
 type ToggleActionItemPayload {
   actionItem: ActionItemNode
@@ -176,5 +193,25 @@ type ToggleActionItemPayload {
 
 input ToggleActionItemInput {
   id: ID!
+  clientMutationId: String
+}
+
+"""跨会议提问。返回回答和引用来源。"""
+type AskQuestionPayload {
+  answer: String
+  sources: [SourceChunk]
+  clientMutationId: String
+}
+
+"""一条引用来源：片段文本 + 来自哪场会议 + 相似度距离。"""
+type SourceChunk {
+  meetingId: ID
+  meetingTitle: String
+  text: String
+  distance: Float
+}
+
+input AskQuestionInput {
+  question: String!
   clientMutationId: String
 }

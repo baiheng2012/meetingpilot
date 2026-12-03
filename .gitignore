@@ -14,3 +14,4 @@ dist/
 # 编辑器 / 系统
 .vscode/
 .DS_Store
+frontend/src/__generated__/
