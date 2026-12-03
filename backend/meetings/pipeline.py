@@ -7,6 +7,7 @@ from django.db import transaction
 
 from .ai.extraction import extract_meeting_insights
 from .models import ActionItem, Decision, Meeting
+from .retrieval import index_meeting
 
 
 def process_meeting(meeting_id: int) -> None:
@@ -52,3 +53,6 @@ def process_meeting(meeting_id: int) -> None:
         meeting.status = Meeting.Status.READY
         meeting.error_message = ""
         meeting.save(update_fields=["summary", "status", "error_message", "updated_at"])
+        # 摘要落库成功后再建向量索引。
+        # 索引失败也会抛异常，Celery 会按重试策略处理；由于整个流程幂等，重做是安全的。
+        index_meeting(meeting)

@@ -74,3 +74,33 @@ class Decision(models.Model):
 
     def __str__(self) -> str:
         return self.text[:50]
+from pgvector.django import HnswIndex, VectorField  # 建议把这行挪到文件顶部 import 区
+
+
+class TranscriptChunk(models.Model):
+    """转写片段及其向量，用于语义检索。"""
+
+    meeting = models.ForeignKey(
+        Meeting, on_delete=models.CASCADE, related_name="chunks"
+    )
+    position = models.PositiveIntegerField()      # 片段在转写中的顺序
+    text = models.TextField()
+    # 384 维向量，维度必须与 settings.EMBEDDING_DIMENSIONS 一致
+    embedding = VectorField(dimensions=384)
+
+    class Meta:
+        ordering = ["meeting_id", "position"]
+        indexes = [
+            # HNSW 近似最近邻索引，数据量大时检索仍然很快；
+            # vector_cosine_ops 表示按余弦距离建索引
+            HnswIndex(
+                name="chunk_embedding_hnsw",
+                fields=["embedding"],
+                m=16,
+                ef_construction=64,
+                opclasses=["vector_cosine_ops"],
+            )
+        ]
+
+    def __str__(self) -> str:
+        return f"{self.meeting_id}#{self.position}"

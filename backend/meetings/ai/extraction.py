@@ -5,6 +5,9 @@
 我们定义一个"工具"，其 input_schema 就是想要的 JSON 结构，并用 tool_choice 强制模型
 必须调用它。模型返回的 tool_use.input 就是符合 schema 的 JSON，
 比"请只输出 JSON"可靠得多。拿到后再用 pydantic 做一道严格校验。
+
+对外统一入口是 extract_meeting_insights：按 settings.AI_PROVIDER 在
+mock（本地规则，免费）和 anthropic（Claude API）之间切换。
 """
 from datetime import date
 
@@ -94,25 +97,8 @@ def _get_client() -> anthropic.Anthropic:
     return anthropic.Anthropic(api_key=settings.ANTHROPIC_API_KEY, timeout=60.0)
 
 
-def _extract_meeting_insights(transcript: str, reference_date: date) -> ExtractionResult:
-    """
-    从转写文本中提取摘要、决策、待办。
-
-    参数:
-        transcript: 会议转写原文
-        reference_date: 会议发生的日期，用于把"下周五"这类相对日期换算成绝对日期
-    返回:
-        经过校验的 ExtractionResult
-    异常:
-        ValueError: 输入非法（不重试）
-        ExtractionError: 模型没按要求返回（可重试）
-        anthropic.*Error: API 调用失败（部分可重试，见 tasks.py）
-    """
-    if not transcript.strip():
-        raise ValueError("Transcript is empty")
-    if len(transcript) > MAX_TRANSCRIPT_CHARS:
-        raise ValueError(f"Transcript too long (>{MAX_TRANSCRIPT_CHARS} chars)")
-
+def _extract_with_claude(transcript: str, reference_date: date) -> ExtractionResult:
+    """调用 Claude（强制 tool use）并用 pydantic 校验输出。输入校验已在入口函数完成。"""
     client = _get_client()
     response = client.messages.create(
         model=settings.ANTHROPIC_MODEL,
@@ -142,12 +128,19 @@ def _extract_meeting_insights(transcript: str, reference_date: date) -> Extracti
         return ExtractionResult.model_validate(tool_block.input)
     except ValidationError as exc:
         # 例如日期格式不对、summary 为空、被 max_tokens 截断等
-        raise ExtractionError(f"Model output failed validation: {exc}") from excx
+        raise ExtractionError(f"Model output failed validation: {exc}") from exc
+
 
 def extract_meeting_insights(transcript: str, reference_date: date) -> ExtractionResult:
     """
     对外统一入口：先做通用的输入校验，再按 settings.AI_PROVIDER 分流。
     切换提供者只需改环境变量，业务代码无感知。
+
+    异常:
+        ValueError: 输入非法（不重试）
+        ImproperlyConfigured: 配置错误（不重试）
+        ExtractionError: 模型没按要求返回（可重试）
+        anthropic.*Error: API 调用失败（部分可重试，见 tasks.py）
     """
     if not transcript.strip():
         raise ValueError("Transcript is empty")

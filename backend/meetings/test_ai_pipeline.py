@@ -34,7 +34,8 @@ def make_fake_client(tool_input):
 
 
 # ---------- extraction 层 ----------
-def test_extraction_parses_tool_output(monkeypatch):
+def test_extraction_parses_tool_output(monkeypatch,settings):
+    settings.AI_PROVIDER = "anthropic"      
     fake_input = {
         "summary": "Short summary",
         "decisions": ["Ship on Friday"],
@@ -48,8 +49,9 @@ def test_extraction_parses_tool_output(monkeypatch):
     assert result.action_items[0].due_date == date(2026, 12, 5)
 
 
-def test_extraction_rejects_invalid_output(monkeypatch):
+def test_extraction_rejects_invalid_output(monkeypatch,settings):
     # summary 缺失 -> 校验失败 -> 应抛出可重试的 ExtractionError
+    settings.AI_PROVIDER = "anthropic"  
     bad_input = {"decisions": [], "action_items": []}
     monkeypatch.setattr(extraction, "_get_client", lambda: make_fake_client(bad_input))
 

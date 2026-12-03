@@ -30,6 +30,7 @@ services:
     command: python manage.py runserver 0.0.0.0:8000
     volumes:
       - ./backend:/app                    # 代码挂载：本地改代码，容器内热重载
+      - hf_cache:/models
     env_file:
       - .env
     ports:
@@ -39,6 +40,8 @@ services:
         condition: service_healthy
       redis:
         condition: service_started
+    environment:
+      HF_HOME: /models
 
   # ---------- Celery worker：执行 AI 任务 ----------
   worker:
@@ -46,6 +49,7 @@ services:
     command: celery -A config worker -l info --concurrency=2
     volumes:
       - ./backend:/app
+      - hf_cache:/models
     env_file:
       - .env
     depends_on:
@@ -53,7 +57,9 @@ services:
         condition: service_healthy
       redis:
         condition: service_started
-
+    environment:
+       HF_HOME: /models
 
 volumes:
   pgdata:
+  hf_cache:

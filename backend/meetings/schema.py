@@ -7,7 +7,7 @@ from graphene import relay
 from graphene_django import DjangoObjectType
 from graphene_django.filter import DjangoFilterConnectionField
 from .tasks import enqueue_meeting_processing
-
+from .qa import answer_question
 from .models import ActionItem, Decision, Meeting
 
 
@@ -124,7 +124,43 @@ class ToggleActionItem(relay.ClientIDMutation):
         return ToggleActionItem(action_item=item)
 
 
+class SourceChunk(graphene.ObjectType):
+    """一条引用来源：片段文本 + 来自哪场会议 + 相似度距离。"""
+    meeting_id = graphene.ID()
+    meeting_title = graphene.String()
+    text = graphene.String()
+    distance = graphene.Float()
+
+
+class AskQuestion(relay.ClientIDMutation):
+    """跨会议提问。返回回答和引用来源。"""
+
+    class Input:
+        question = graphene.String(required=True)
+
+    answer = graphene.String()
+    sources = graphene.List(SourceChunk)
+
+    @classmethod
+    def mutate_and_get_payload(cls, root, info, question, **kwargs):
+        result = answer_question(question)
+        sources = [
+            SourceChunk(
+                # 转成 Relay 全局 ID，前端可直接拿去查询会议
+                meeting_id=relay.Node.to_global_id("MeetingNode", c.meeting_id),
+                meeting_title=c.meeting.title,
+                text=c.text,
+                distance=c.distance,
+            )
+            for c in result.sources
+        ]
+        return AskQuestion(answer=result.text, sources=sources)
+
+
+
+
 class Mutation(graphene.ObjectType):
     create_meeting = CreateMeeting.Field()
     reprocess_meeting = ReprocessMeeting.Field()
     toggle_action_item = ToggleActionItem.Field()
+    ask_question = AskQuestion.Field()

@@ -120,3 +120,11 @@ ANTHROPIC_MODEL = os.environ.get("ANTHROPIC_MODEL", "claude-sonnet-5-5")
 # mock：本地规则提取，免费，用于开发/演示/CI
 # anthropic：调用 Claude API（需要 ANTHROPIC_API_KEY）
 AI_PROVIDER = os.environ.get("AI_PROVIDER", "mock")
+# ---------- RAG ----------
+EMBEDDING_MODEL_NAME = os.environ.get(
+    "EMBEDDING_MODEL_NAME", "paraphrase-multilingual-MiniLM-L12-v2"
+)
+EMBEDDING_DIMENSIONS = 384      # 必须与模型输出维度一致，改模型时要同步改并重新迁移
+CHUNK_SIZE_CHARS = 800          # 每块大约 800 字符
+CHUNK_OVERLAP_CHARS = 150       # 相邻块重叠 150 字符，避免一句话被切断后丢失上下文
+RETRIEVAL_TOP_K = 5             # 每次检索返回的块数

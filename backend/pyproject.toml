@@ -14,6 +14,9 @@ dependencies = [
     "pgvector~=0.3",              # 向量字段（阶段4）
     "celery[redis]~=5.4",         # 异步任务（阶段3）
     "anthropic",                  # Claude API（阶段3）
+    "pydantic",
+    "sentence-transformers~=3.3",   # 本地 embedding 模型
+    "torch",                        # sentence-transformers 的底层依赖，下面指定走 CPU 源
 ]
 
 # 开发依赖组：uv sync 默认会安装；生产镜像可用 --no-dev 跳过
@@ -26,3 +29,11 @@ dev = [
 [tool.uv]
 # 这是一个应用而不是可发布的库，告诉 uv 不要把项目本身打包安装
 package = false
+# 让 uv 从 PyTorch 的 CPU 专用源安装 torch，避免下载 CUDA 大包
+[tool.uv.sources]
+torch = { index = "pytorch-cpu" }
+
+[[tool.uv.index]]
+name = "pytorch-cpu"
+url = "https://download.pytorch.org/whl/cpu"
+explicit = true
