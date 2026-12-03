@@ -100,3 +100,23 @@ CORS_ALLOWED_ORIGINS = [
     "http://localhost:5173",
     "http://127.0.0.1:5173",
 ]
+# ---------- Celery ----------
+# 消息队列地址（docker-compose 里的 redis 服务）
+CELERY_BROKER_URL = os.environ.get("REDIS_URL", "redis://redis:6379/0")
+# 单个任务最长运行 5 分钟，超过会被强制终止，防止卡死占用 worker
+CELERY_TASK_TIME_LIMIT = 300
+# 任务执行完毕后才向 Redis 确认。worker 中途崩溃时，任务会被重新投递而不是丢失
+CELERY_TASK_ACKS_LATE = True
+# 每个 worker 一次只预取 1 个任务：AI 任务耗时长，预取多了会让别的 worker 空等
+CELERY_WORKER_PREFETCH_MULTIPLIER = 1
+# 任务开始执行时记录 STARTED 状态，便于观察
+CELERY_TASK_TRACK_STARTED = True
+
+# ---------- Anthropic ----------
+ANTHROPIC_API_KEY = os.environ.get("ANTHROPIC_API_KEY", "")
+ANTHROPIC_MODEL = os.environ.get("ANTHROPIC_MODEL", "claude-sonnet-5-5")
+
+# ---------- AI 提供者 ----------
+# mock：本地规则提取，免费，用于开发/演示/CI
+# anthropic：调用 Claude API（需要 ANTHROPIC_API_KEY）
+AI_PROVIDER = os.environ.get("AI_PROVIDER", "mock")

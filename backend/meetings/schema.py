@@ -6,6 +6,7 @@ import graphene
 from graphene import relay
 from graphene_django import DjangoObjectType
 from graphene_django.filter import DjangoFilterConnectionField
+from .tasks import enqueue_meeting_processing
 
 from .models import ActionItem, Decision, Meeting
 
@@ -63,25 +64,47 @@ class Query(graphene.ObjectType):
 
 # ====================== 变更 ======================
 class CreateMeeting(relay.ClientIDMutation):
-    """创建会议。ClientIDMutation 自动提供 input 包装和 clientMutationId。"""
+    """创建会议；若带有转写文本，则自动进入 AI 处理队列。"""
 
     class Input:
         title = graphene.String(required=True)
         transcript = graphene.String(required=False)
 
-    # 返回值（payload）
     meeting = graphene.Field(MeetingNode)
 
     @classmethod
     def mutate_and_get_payload(cls, root, info, title, transcript="", **kwargs):
         title = title.strip()
         if not title:
-            # 抛出异常会被 GraphQL 转换成 errors 字段返回给前端
             raise Exception("Title must not be empty")
-        meeting = Meeting.objects.create(title=title, transcript=transcript or "")
+        transcript = transcript or ""
+
+        meeting = Meeting.objects.create(title=title, transcript=transcript)
+        # 有实际内容才处理；空转写不入队，保持 CREATED 状态
+        if transcript.strip():
+            enqueue_meeting_processing(meeting)
+            meeting.refresh_from_db()  # 取回刚更新的 PROCESSING 状态返回给前端
         return CreateMeeting(meeting=meeting)
 
 
+class ReprocessMeeting(relay.ClientIDMutation):
+    """对已有会议重新跑一遍 AI（失败后重试、或想换个模型时使用）。"""
+
+    class Input:
+        id = graphene.ID(required=True)  # Relay 全局 ID
+
+    meeting = graphene.Field(MeetingNode)
+
+    @classmethod
+    def mutate_and_get_payload(cls, root, info, id, **kwargs):
+        meeting = relay.Node.get_node_from_global_id(info, id, only_type=MeetingNode)
+        if meeting is None:
+            raise Exception("Meeting not found")
+        if not meeting.transcript.strip():
+            raise Exception("Meeting has no transcript to process")
+        enqueue_meeting_processing(meeting)
+        meeting.refresh_from_db()
+        return ReprocessMeeting(meeting=meeting)
 class ToggleActionItem(relay.ClientIDMutation):
     """切换待办的完成状态（勾选/取消勾选）。"""
 
@@ -103,4 +126,5 @@ class ToggleActionItem(relay.ClientIDMutation):
 
 class Mutation(graphene.ObjectType):
     create_meeting = CreateMeeting.Field()
+    reprocess_meeting = ReprocessMeeting.Field()
     toggle_action_item = ToggleActionItem.Field()
