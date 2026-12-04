@@ -38,3 +38,35 @@ def test_meetings_connection_query():
     assert result.errors is None
     titles = {edge["node"]["title"] for edge in result.data["meetings"]["edges"]}
     assert titles == {"Planning", "Retro"}
+
+
+from graphql_relay import to_global_id
+
+from meetings.models import ActionItem
+
+
+@pytest.mark.django_db
+def test_toggle_action_item_mutation():
+    meeting = Meeting.objects.create(title="Sync")
+    item = ActionItem.objects.create(meeting=meeting, description="Write docs")
+    # 前端传的是 Relay 全局 ID,而不是数据库主键
+    global_id = to_global_id("ActionItemNode", item.pk)
+
+    mutation = """
+    mutation($id: ID!) {
+      toggleActionItem(input: {id: $id}) {
+        actionItem { isDone }
+      }
+    }
+    """
+    result = schema.execute(mutation, variable_values={"id": global_id})
+
+    assert result.errors is None
+    assert result.data["toggleActionItem"]["actionItem"]["isDone"] is True
+    item.refresh_from_db()
+    assert item.is_done is True
+
+    # 再点一次应取消勾选
+    schema.execute(mutation, variable_values={"id": global_id})
+    item.refresh_from_db()
+    assert item.is_done is False
