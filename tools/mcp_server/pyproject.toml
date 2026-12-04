@@ -1,0 +1,12 @@
+[project]
+name = "meetingpilot-mcp"
+version = "0.1.0"
+description = "Read-only MCP server exposing MeetingPilot data"
+requires-python = ">=3.12"
+dependencies = [
+    "mcp[cli]<2",   # 官方 Python SDK,含 FastMCP
+    "httpx",      # 调用后端 GraphQL
+]
+
+[tool.uv]
+package = false
