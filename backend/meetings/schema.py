@@ -26,28 +26,28 @@ class ActionItemNode(DjangoObjectType):
         model = ActionItem
         fields = ("id", "description", "assignee", "due_date", "is_done", "created_at", "meeting")
         interfaces = (relay.Node,)
-        # filter_fields 让该类型作为列表时支持过滤，例如 actionItems(isDone: false)
-        filter_fields = ["is_done"]
+        # 注意:这里不再设置 filter_fields。
+        # django-filter 会对查询集再调用 .all(),丢掉预取缓存,导致 N+1 修复失效。
 
 
 class MeetingNode(DjangoObjectType):
     class Meta:
         model = Meeting
-        # 注意：action_items / decisions 是反向关系，需显式列出。
-        # 由于对方类型是 Relay Node，它们会自动变成 Connection（分页列表）。
         fields = (
             "id", "title", "scheduled_at", "transcript", "summary",
             "status", "error_message", "created_at", "updated_at",
             "action_items", "decisions",
         )
         interfaces = (relay.Node,)
-        # 支持 meetings(title_Icontains: "sync", status: READY) 这类过滤
         filter_fields = {
             "title": ["icontains"],
             "status": ["exact"],
         }
 
-
+    @classmethod
+    def get_queryset(cls, queryset, info):
+        # 一次性预取待办和决策:总共 3 条 SQL(会议 + 待办 + 决策)
+        return queryset.prefetch_related("action_items", "decisions")
 # ====================== 查询 ======================
 class Query(graphene.ObjectType):
     """本模块贡献的查询入口，会被 config/schema.py 合并进总 Query。"""

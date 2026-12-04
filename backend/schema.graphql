@@ -27,7 +27,7 @@ type MeetingNode implements Node {
   errorMessage: String!
   createdAt: DateTime!
   updatedAt: DateTime!
-  actionItems(offset: Int, before: String, after: String, first: Int, last: Int, isDone: Boolean): ActionItemNodeConnection!
+  actionItems(offset: Int, before: String, after: String, first: Int, last: Int): ActionItemNodeConnection!
   decisions(offset: Int, before: String, after: String, first: Int, last: Int): DecisionNodeConnection!
 }
 

@@ -1,0 +1,33 @@
+[
+  {
+    "name": "pricing_sync",
+    "reference_date": "2026-12-02",
+    "transcript": "Alice: Thanks everyone for joining. Today we need to decide on the pricing change.\nBob: Our costs went up about 8% this year, so I propose we raise the price by 10% starting January 1st.\nCarol: I'm fine with that, but we should notify existing customers first.\nAlice: Agreed. Decision made: we raise prices by 10% effective January 1st.\nAlice: Bob, please update the pricing page by next Friday.\nCarol: I'll draft the customer email and send it out before the end of this month.\nBob: Also, someone should check what competitors charge. Not urgent.",
+    "gold_decisions": [
+      {"keywords": ["10%"]}
+    ],
+    "gold_action_items": [
+      {"keywords": ["pricing page"], "assignee": "Bob", "due_date": "2026-12-04"},
+      {"keywords": ["customer email"], "assignee": "Carol", "due_date": null},
+      {"keywords": ["competitors"], "assignee": null, "due_date": null}
+    ]
+  },
+  {
+    "name": "hiring_plan",
+    "reference_date": "2026-12-02",
+    "transcript": "Dana: We are behind on the backend roadmap and need more engineers.\nEric: I suggest we open two backend positions and one designer role next quarter.\nDana: Agreed. Decision made: we hire two backend engineers in Q1.\nEric: I'll write the job descriptions and post them by tomorrow.",
+    "gold_decisions": [
+      {"keywords": ["two backend engineers"]}
+    ],
+    "gold_action_items": [
+      {"keywords": ["job descriptions"], "assignee": "Eric", "due_date": "2026-12-03"}
+    ]
+  },
+  {
+    "name": "no_outcomes",
+    "reference_date": "2026-12-02",
+    "transcript": "Frank: Morning everyone, quick catch-up.\nGina: Things are going fine on my side.\nFrank: Same here. Nothing to report. Talk next week.",
+    "gold_decisions": [],
+    "gold_action_items": []
+  }
+]

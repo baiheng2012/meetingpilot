@@ -1,0 +1,63 @@
+name: CI
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    # CI 里直接起一个带 pgvector 的 Postgres,与本地镜像一致
+    services:
+      db:
+        image: pgvector/pgvector:pg16
+        env:
+          POSTGRES_DB: meetingpilot
+          POSTGRES_USER: meetingpilot
+          POSTGRES_PASSWORD: ci_password
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U meetingpilot"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      POSTGRES_DB: meetingpilot
+      POSTGRES_USER: meetingpilot
+      POSTGRES_PASSWORD: ci_password
+      POSTGRES_HOST: localhost
+      POSTGRES_PORT: "5432"
+      AI_PROVIDER: mock
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      # 测试用假 embedding,不需要真实的 torch,跳过它以节省几分钟
+      - run: uv sync --frozen --no-install-package torch
+      - run: uv run pytest -v
+      # 检查提交的 schema.graphql 是否与代码一致,忘记导出就会失败
+      - name: Schema is up to date
+        run: |
+          uv run python manage.py graphql_schema --schema config.schema.schema --out schema.graphql
+          git diff --exit-code schema.graphql
+
+  frontend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - run: npm run relay
+      - run: npx tsc -b --noEmit
+      - run: npm run build
