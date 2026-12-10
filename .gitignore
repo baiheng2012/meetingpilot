@@ -15,3 +15,4 @@ dist/
 .vscode/
 .DS_Store
 frontend/src/__generated__/
+/node_modules/
