@@ -68,18 +68,24 @@ and `AI_PROVIDER=anthropic` in `.env`, then use the Reprocess button on a meetin
 docker compose run --rm backend pytest -v
 docker compose run --rm backend python manage.py run_evals --provider mock
 ```
-
 ### Extraction quality
 Measured on 3 labeled transcripts, so treat this as a smoke test, not a benchmark.
+This is the baseline of the rule-based `mock` provider. A Claude comparison has not been run yet.
 
-| Metric | mock (rules) | Claude ([model name]) |
-|---|---|---|
-| Decision recall | [x.xx] | [x.xx] |
-| Decision precision | [x.xx] | [x.xx] |
-| Action item recall | [x.xx] | [x.xx] |
-| Action item precision | [x.xx] | [x.xx] |
-| Assignee accuracy | [x.xx] | [x.xx] |
-| Due date accuracy | [x.xx] | [x.xx] |
+| Metric | mock (rules) |
+|---|---|
+| Decision recall | 1.00 |
+| Decision precision | 0.67 |
+| Action item recall | 1.00 |
+| Action item precision | 0.67 |
+| Assignee accuracy | 1.00 |
+| Due date accuracy | 1.00 |
+
+The rules find everything they should (recall 1.00) but also flag false positives
+(precision 0.67), for example "Today we need to decide on the pricing change." is counted as both a
+decision and an action item because it contains the keywords "decide" and "need to".
+
+To compare with Claude: `python manage.py run_evals --provider anthropic` (requires `ANTHROPIC_API_KEY`).
 
 ## Engineering notes
 - **Idempotent pipeline**: Celery uses `acks_late`, so a task may run twice; each run replaces previous results inside one transaction.
